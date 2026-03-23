@@ -1,0 +1,15 @@
+# Stage 1: Build
+FROM golang:1.22-alpine AS builder
+RUN apk add --no-cache git gcc musl-dev
+WORKDIR /app
+COPY apps/api/go.mod apps/api/go.sum ./
+RUN go mod download
+COPY apps/api/ .
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /arenaforge-api ./cmd/server/main.go
+
+# Stage 2: Runtime
+FROM alpine:3.19
+RUN apk add --no-cache ca-certificates tzdata
+COPY --from=builder /arenaforge-api /usr/local/bin/arenaforge-api
+EXPOSE 8080
+ENTRYPOINT ["arenaforge-api"]

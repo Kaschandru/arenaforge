@@ -1,0 +1,44 @@
+# Environment — keep examples, ignore real secrets
+.env
+.env.dev
+.env.uat
+.env.prod
+.env.local
+.env.*.local
+
+# Node
+node_modules/
+dist/
+.pnpm-store/
+
+# Go
+apps/api/bin/
+apps/api/vendor/
+*.test
+*.out
+
+# IDE
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker volumes (local)
+deploy/docker/volumes/
+
+# Build artifacts
+*.wasm
+
+# Dev runtime — SQLite DB, logs, PIDs, air tmp
+apps/api/dev.db
+apps/api/dev.db-shm
+apps/api/dev.db-wal
+apps/api/.air-tmp/
+.dev/
+.air-tmp/
+
+# Uploads (local storage adapter)
+apps/api/uploads/

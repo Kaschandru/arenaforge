@@ -1,0 +1,13 @@
+{
+  "recommendations": [
+    "golang.go",
+    "ms-vscode.vscode-typescript-next",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "humao.rest-client",
+    "ms-azuretools.vscode-docker",
+    "eamodio.gitlens",
+    "formulahendry.auto-rename-tag",
+    "mikestead.dotenv"
+  ]
+}

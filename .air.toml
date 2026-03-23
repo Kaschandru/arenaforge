@@ -1,0 +1,39 @@
+# .air.toml — Hot reload config for Go backend
+# Install: go install github.com/air-verse/air@latest
+# Usage:   air  (from repo root, dev.sh uses this automatically)
+
+root = "apps/api"
+tmp_dir = ".air-tmp"
+
+[build]
+  # Command to build the binary
+  cmd = "go build -o .air-tmp/arenaforge-api ./cmd/server/main.go"
+  # Binary to run after build
+  bin = ".air-tmp/arenaforge-api"
+  # Watch these directories for changes
+  include_dir = ["cmd", "internal", "pkg"]
+  # Watch these file extensions
+  include_ext = ["go", "yaml", "toml"]
+  # Ignore these directories
+  exclude_dir = ["bin", "vendor", "testdata", ".air-tmp"]
+  # Ignore these file patterns
+  exclude_regex = ["_test\\.go$"]
+  # Kill the old binary before starting the new one
+  send_interrupt = true
+  kill_delay = "500ms"
+  # Delay before rebuilding after a change (debounce)
+  delay = 1000
+
+[log]
+  # Show build log
+  main_only = false
+  time = true
+
+[color]
+  main     = "magenta"
+  watcher  = "cyan"
+  build    = "yellow"
+  runner   = "green"
+
+[misc]
+  clean_on_exit = true
