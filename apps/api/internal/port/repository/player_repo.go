@@ -12,4 +12,6 @@ type PlayerRepository interface {
 	GetByID(ctx context.Context, tenantID, id uuid.UUID) (*entity.Player, error)
 	GetByEmail(ctx context.Context, tenantID uuid.UUID, email string) (*entity.Player, error)
 	Update(ctx context.Context, player *entity.Player) error
+	UpdateRoles(ctx context.Context, tenantID, id uuid.UUID, roles []string) error
+	ListByTenant(ctx context.Context, tenantID uuid.UUID, limit, offset int) ([]*entity.Player, error)
 }

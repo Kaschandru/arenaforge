@@ -26,4 +26,19 @@ type Dialect interface {
 	SelectPlayerByID() string
 	SelectPlayerByEmail() string
 	UpdatePlayer() string
+	UpdatePlayerRoles() string
+	SelectPlayersByTenant() string
+
+	// Tenant queries
+	InsertTenant() string
+	SelectTenantByID() string
+	SelectTenantBySlug() string
+	UpdateTenant() string
+	SelectTenantBranding() string
+	UpdateTenantBranding() string
+
+	// Tenant API key queries
+	InsertTenantAPIKey() string
+	SelectTenantAPIKeys() string
+	RevokeTenantAPIKey() string
 }

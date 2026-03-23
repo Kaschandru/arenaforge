@@ -21,6 +21,7 @@ import (
 	"github.com/arenaforge/arenaforge/apps/api/internal/infra/database"
 	portservice "github.com/arenaforge/arenaforge/apps/api/internal/port/service"
 	ucauth "github.com/arenaforge/arenaforge/apps/api/internal/usecase/auth"
+	uctenant "github.com/arenaforge/arenaforge/apps/api/internal/usecase/tenant"
 	ucTournament "github.com/arenaforge/arenaforge/apps/api/internal/usecase/tournament"
 	"github.com/arenaforge/arenaforge/apps/api/pkg/worker"
 )
@@ -45,6 +46,7 @@ type Container struct {
 	TournamentHandler *httphandler.TournamentHandler
 	HealthHandler     *httphandler.HealthHandler
 	AuthHandler       *httphandler.AuthHandler
+	TenantHandler     *httphandler.TenantHandler
 
 	// Migrator — dialect-aware, SQL files embedded at compile time
 	Migrator *migration.Migrator
@@ -99,14 +101,31 @@ func NewContainer(cfg *config.Config) (*Container, error) {
 	// ── Use Cases ─────────────────────────────────────────────────────────────
 
 	createTournamentUC := ucTournament.NewCreateUseCase(tournamentRepo, gameRepo, eventBus)
-	registerUC := ucauth.NewRegisterUseCase(playerRepo, authService)
-	loginUC := ucauth.NewLoginUseCase(playerRepo, authService)
+
+	// FR-01: Auth
+	registerUC    := ucauth.NewRegisterUseCase(playerRepo, authService)
+	loginUC       := ucauth.NewLoginUseCase(playerRepo, authService)
+	refreshUC     := ucauth.NewRefreshUseCase(playerRepo, authService)
+	meUC          := ucauth.NewMeUseCase(playerRepo)
+	assignRolesUC := ucauth.NewAssignRolesUseCase(playerRepo)
+
+	// FR-02: Tenant management
+	createTenantUC       := uctenant.NewCreateUseCase(tenantRepo)
+	getTenantMeUC        := uctenant.NewGetMeUseCase(tenantRepo)
+	updateTenantUC       := uctenant.NewUpdateUseCase(tenantRepo)
+	updateBrandingUC     := uctenant.NewUpdateBrandingUseCase(tenantRepo)
+	createAPIKeyUC       := uctenant.NewCreateAPIKeyUseCase(tenantRepo)
+	revokeAPIKeyUC       := uctenant.NewRevokeAPIKeyUseCase(tenantRepo)
 
 	// ── Driving Adapters (HTTP) ───────────────────────────────────────────────
 
 	c.TournamentHandler = httphandler.NewTournamentHandler(createTournamentUC)
 	c.HealthHandler = httphandler.NewHealthHandler(db, c.Redis)
-	c.AuthHandler = httphandler.NewAuthHandler(registerUC, loginUC)
+	c.AuthHandler = httphandler.NewAuthHandler(registerUC, loginUC, refreshUC, meUC, assignRolesUC)
+	c.TenantHandler = httphandler.NewTenantHandler(
+		createTenantUC, getTenantMeUC, updateTenantUC,
+		updateBrandingUC, createAPIKeyUC, revokeAPIKeyUC,
+	)
 
 	c.TenantMiddleware = middleware.NewTenantMiddleware(
 		tenantRepo, cfg.Tenant.Header, cfg.Tenant.DefaultID,

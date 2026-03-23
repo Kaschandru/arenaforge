@@ -107,3 +107,31 @@ func (r *playerRepoImpl) Update(ctx context.Context, p *entity.Player) error {
 	)
 	return err
 }
+
+func (r *playerRepoImpl) UpdateRoles(ctx context.Context, tenantID, id uuid.UUID, roles []string) error {
+	rolesJSON, err := json.Marshal(roles)
+	if err != nil {
+		return err
+	}
+	_, err = r.db.ExecContext(ctx, r.dialect.UpdatePlayerRoles(),
+		string(rolesJSON), time.Now().UTC(),
+		tenantID.String(), id.String(),
+	)
+	return err
+}
+
+func (r *playerRepoImpl) ListByTenant(ctx context.Context, tenantID uuid.UUID, limit, offset int) ([]*entity.Player, error) {
+	var rows []playerRow
+	if err := r.db.SelectContext(ctx, &rows, r.dialect.SelectPlayersByTenant(), tenantID.String(), limit, offset); err != nil {
+		return nil, err
+	}
+	players := make([]*entity.Player, 0, len(rows))
+	for i := range rows {
+		p, err := rows[i].toEntity()
+		if err != nil {
+			return nil, err
+		}
+		players = append(players, p)
+	}
+	return players, nil
+}

@@ -61,3 +61,47 @@ func (d *MySQLDialect) SelectPlayerByEmail() string {
 func (d *MySQLDialect) UpdatePlayer() string {
 	return `UPDATE players SET username=?, avatar_url=?, updated_at=? WHERE tenant_id=? AND id=?`
 }
+
+func (d *MySQLDialect) UpdatePlayerRoles() string {
+	return `UPDATE players SET roles=?, updated_at=? WHERE tenant_id=? AND id=?`
+}
+
+func (d *MySQLDialect) SelectPlayersByTenant() string {
+	return `SELECT * FROM players WHERE tenant_id=? ORDER BY created_at DESC LIMIT ? OFFSET ?`
+}
+
+func (d *MySQLDialect) InsertTenant() string {
+	return `INSERT INTO tenants (id, name, slug, domain, plan_tier, branding, settings, is_active, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)`
+}
+
+func (d *MySQLDialect) SelectTenantByID() string {
+	return `SELECT id, name, slug, domain, plan_tier, branding, settings, is_active, created_at, updated_at FROM tenants WHERE id=?`
+}
+
+func (d *MySQLDialect) SelectTenantBySlug() string {
+	return `SELECT id, name, slug, domain, plan_tier, branding, settings, is_active, created_at, updated_at FROM tenants WHERE slug=?`
+}
+
+func (d *MySQLDialect) UpdateTenant() string {
+	return `UPDATE tenants SET name=?, slug=?, domain=?, updated_at=? WHERE id=?`
+}
+
+func (d *MySQLDialect) SelectTenantBranding() string {
+	return `SELECT branding FROM tenants WHERE id=?`
+}
+
+func (d *MySQLDialect) UpdateTenantBranding() string {
+	return `UPDATE tenants SET branding=?, updated_at=? WHERE id=?`
+}
+
+func (d *MySQLDialect) InsertTenantAPIKey() string {
+	return `INSERT INTO tenant_api_keys (id, tenant_id, name, key_prefix, key_hash, created_at) VALUES (?,?,?,?,?,?)`
+}
+
+func (d *MySQLDialect) SelectTenantAPIKeys() string {
+	return `SELECT id, tenant_id, name, key_prefix, key_hash, created_at, revoked_at FROM tenant_api_keys WHERE tenant_id=? AND revoked_at IS NULL ORDER BY created_at DESC`
+}
+
+func (d *MySQLDialect) RevokeTenantAPIKey() string {
+	return `UPDATE tenant_api_keys SET revoked_at=? WHERE id=? AND tenant_id=?`
+}

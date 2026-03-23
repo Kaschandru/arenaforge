@@ -36,13 +36,22 @@ func (c *Claims) HasRole(role string) bool {
 // AuthService is the port implemented by JWTAuthService and OIDCAuthService.
 // The concrete adapter is chosen in infra/di/container.go — no use case code changes.
 type AuthService interface {
-	// GenerateToken issues a signed token for the given claims (JWT provider).
+	// GenerateToken issues a short-lived access token for the given claims.
 	// For OIDC providers the token comes from the IdP — this returns an error.
 	GenerateToken(ctx context.Context, claims Claims) (string, error)
 
-	// ValidateToken verifies a token and returns decoded claims.
+	// GenerateRefreshToken issues a long-lived refresh token for the given claims.
+	// The refresh token carries a "token_type:refresh" claim so it cannot be used
+	// as an access token.
+	GenerateRefreshToken(ctx context.Context, claims Claims) (string, error)
+
+	// ValidateToken verifies an access token and returns decoded claims.
 	// Works for both JWT (local HMAC) and OIDC (JWKS endpoint / introspection).
 	ValidateToken(ctx context.Context, token string) (*Claims, error)
+
+	// ValidateRefreshToken verifies a refresh token and returns decoded claims.
+	// Returns ErrInvalidRefreshToken if the token is not a refresh token.
+	ValidateRefreshToken(ctx context.Context, token string) (*Claims, error)
 
 	// Provider returns "jwt" or "oidc".
 	Provider() string

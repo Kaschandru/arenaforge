@@ -18,10 +18,11 @@ import (
 // jwtClaims is the internal structure embedded in the signed JWT.
 type jwtClaims struct {
 	jwt.RegisteredClaims
-	PlayerID string   `json:"player_id"`
-	TenantID string   `json:"tenant_id"`
-	Email    string   `json:"email"`
-	Roles    []string `json:"roles"`
+	PlayerID  string   `json:"player_id"`
+	TenantID  string   `json:"tenant_id"`
+	Email     string   `json:"email"`
+	Roles     []string `json:"roles"`
+	TokenType string   `json:"token_type,omitempty"` // "access" (default) or "refresh"
 }
 
 // JWTAuthService implements AuthService using HMAC-SHA256 signed JWTs.
@@ -57,7 +58,48 @@ func (s *JWTAuthService) GenerateToken(_ context.Context, claims portservice.Cla
 	return token.SignedString(s.secret)
 }
 
+func (s *JWTAuthService) GenerateRefreshToken(_ context.Context, claims portservice.Claims) (string, error) {
+	now := time.Now()
+	jc := jwtClaims{
+		RegisteredClaims: jwt.RegisteredClaims{
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(now.Add(30 * 24 * time.Hour)), // 30 days
+			Subject:   claims.PlayerID.String(),
+		},
+		PlayerID:  claims.PlayerID.String(),
+		TenantID:  claims.TenantID.String(),
+		Email:     claims.Email,
+		Roles:     claims.Roles,
+		TokenType: "refresh",
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jc)
+	return token.SignedString(s.secret)
+}
+
 func (s *JWTAuthService) ValidateToken(_ context.Context, tokenStr string) (*portservice.Claims, error) {
+	jc, err := s.parseToken(tokenStr)
+	if err != nil {
+		return nil, err
+	}
+	if jc.TokenType == "refresh" {
+		return nil, fmt.Errorf("cannot use refresh token as access token")
+	}
+	return s.toClaims(jc)
+}
+
+func (s *JWTAuthService) ValidateRefreshToken(_ context.Context, tokenStr string) (*portservice.Claims, error) {
+	jc, err := s.parseToken(tokenStr)
+	if err != nil {
+		return nil, err
+	}
+	if jc.TokenType != "refresh" {
+		return nil, fmt.Errorf("not a refresh token")
+	}
+	return s.toClaims(jc)
+}
+
+// parseToken validates the signature and expiry, returning the raw claims.
+func (s *JWTAuthService) parseToken(tokenStr string) (*jwtClaims, error) {
 	token, err := jwt.ParseWithClaims(tokenStr, &jwtClaims{}, func(t *jwt.Token) (any, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
@@ -70,12 +112,15 @@ func (s *JWTAuthService) ValidateToken(_ context.Context, tokenStr string) (*por
 		}
 		return nil, fmt.Errorf("invalid token: %w", err)
 	}
-
 	jc, ok := token.Claims.(*jwtClaims)
 	if !ok || !token.Valid {
 		return nil, fmt.Errorf("invalid token claims")
 	}
+	return jc, nil
+}
 
+// toClaims converts internal jwtClaims to the port Claims type.
+func (s *JWTAuthService) toClaims(jc *jwtClaims) (*portservice.Claims, error) {
 	playerID, err := uuid.Parse(jc.PlayerID)
 	if err != nil {
 		return nil, fmt.Errorf("invalid player_id in token")
@@ -84,7 +129,6 @@ func (s *JWTAuthService) ValidateToken(_ context.Context, tokenStr string) (*por
 	if err != nil {
 		return nil, fmt.Errorf("invalid tenant_id in token")
 	}
-
 	return &portservice.Claims{
 		PlayerID: playerID,
 		TenantID: tenantID,

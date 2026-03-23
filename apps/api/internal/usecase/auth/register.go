@@ -22,8 +22,9 @@ type RegisterInput struct {
 }
 
 type RegisterOutput struct {
-	Player *entity.Player `json:"player"`
-	Token  string         `json:"token"`
+	Player       *entity.Player `json:"player"`
+	Token        string         `json:"token"`
+	RefreshToken string         `json:"refresh_token"`
 }
 
 type RegisterUseCase struct {
@@ -57,7 +58,7 @@ func (uc *RegisterUseCase) Execute(ctx context.Context, input RegisterInput) (*R
 		return nil, fmt.Errorf("register check email: %w", err)
 	}
 
-	hash, err := bcrypt.GenerateFromPassword([]byte(input.Password), bcrypt.DefaultCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte(input.Password), 12)
 	if err != nil {
 		return nil, fmt.Errorf("hash password: %w", err)
 	}
@@ -78,15 +79,20 @@ func (uc *RegisterUseCase) Execute(ctx context.Context, input RegisterInput) (*R
 		return nil, fmt.Errorf("create player: %w", err)
 	}
 
-	token, err := uc.authService.GenerateToken(ctx, portservice.Claims{
+	claims := portservice.Claims{
 		PlayerID: player.ID,
 		TenantID: tenantID,
 		Email:    player.Email,
 		Roles:    player.Roles,
-	})
+	}
+	token, err := uc.authService.GenerateToken(ctx, claims)
 	if err != nil {
 		return nil, fmt.Errorf("generate token: %w", err)
 	}
+	refreshToken, err := uc.authService.GenerateRefreshToken(ctx, claims)
+	if err != nil {
+		return nil, fmt.Errorf("generate refresh token: %w", err)
+	}
 
-	return &RegisterOutput{Player: player, Token: token}, nil
+	return &RegisterOutput{Player: player, Token: token, RefreshToken: refreshToken}, nil
 }

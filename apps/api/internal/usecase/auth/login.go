@@ -19,8 +19,9 @@ type LoginInput struct {
 }
 
 type LoginOutput struct {
-	Player *entity.Player `json:"player"`
-	Token  string         `json:"token"`
+	Player       *entity.Player `json:"player"`
+	Token        string         `json:"token"`
+	RefreshToken string         `json:"refresh_token"`
 }
 
 type LoginUseCase struct {
@@ -50,15 +51,20 @@ func (uc *LoginUseCase) Execute(ctx context.Context, input LoginInput) (*LoginOu
 		return nil, entity.ErrInvalidCredentials
 	}
 
-	token, err := uc.authService.GenerateToken(ctx, portservice.Claims{
+	claims := portservice.Claims{
 		PlayerID: player.ID,
 		TenantID: tenantID,
 		Email:    player.Email,
 		Roles:    player.Roles,
-	})
+	}
+	token, err := uc.authService.GenerateToken(ctx, claims)
 	if err != nil {
 		return nil, fmt.Errorf("generate token: %w", err)
 	}
+	refreshToken, err := uc.authService.GenerateRefreshToken(ctx, claims)
+	if err != nil {
+		return nil, fmt.Errorf("generate refresh token: %w", err)
+	}
 
-	return &LoginOutput{Player: player, Token: token}, nil
+	return &LoginOutput{Player: player, Token: token, RefreshToken: refreshToken}, nil
 }

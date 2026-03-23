@@ -29,6 +29,7 @@ func NewRouter(
 	tournamentH *handler.TournamentHandler,
 	healthH *handler.HealthHandler,
 	authH *handler.AuthHandler,
+	tenantH *handler.TenantHandler,
 ) *fiber.App {
 	app := fiber.New(fiber.Config{
 		AppName: "ArenaForge API",
@@ -72,13 +73,26 @@ func NewRouter(
 	auth.Post("/register", authH.Register)
 	auth.Post("/login", authH.Login)
 	auth.Post("/logout", authH.Logout)
-	auth.Post("/refresh", handler.NotImplemented("POST /auth/refresh"))
+	auth.Post("/refresh", authH.Refresh)
 	// SSO flow — redirect to IdP, handle callback
 	auth.Get("/sso/redirect", handler.NotImplemented("GET /auth/sso/redirect"))
 	auth.Get("/sso/callback", handler.NotImplemented("GET /auth/sso/callback"))
 
 	// Protected routes — require valid Bearer token
 	protected := v1.Group("", authMW.Handle())
+
+	// Auth (protected)
+	protected.Get("/auth/me", authH.Me)
+	protected.Put("/players/:id/roles", authMW.RequireRole("tenant_admin"), authH.AssignRoles)
+
+	// Tenant management
+	tenants := protected.Group("/tenants")
+	tenants.Post("/", authMW.RequireRole("super_admin"), tenantH.Create)
+	tenants.Get("/me", tenantH.GetMe)
+	tenants.Put("/me", authMW.RequireRole("tenant_admin"), tenantH.Update)
+	tenants.Put("/me/branding", authMW.RequireRole("tenant_admin"), tenantH.UpdateBranding)
+	tenants.Post("/me/api-keys", authMW.RequireRole("tenant_admin"), tenantH.CreateAPIKey)
+	tenants.Delete("/me/api-keys/:keyId", authMW.RequireRole("tenant_admin"), tenantH.RevokeAPIKey)
 
 	tournaments := protected.Group("/tournaments")
 	tournaments.Get("/", tournamentH.List)

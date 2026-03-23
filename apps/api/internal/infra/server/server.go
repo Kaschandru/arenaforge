@@ -15,5 +15,6 @@ func New(cfg *config.Config, container *di.Container) *fiber.App {
 		container.TournamentHandler,
 		container.HealthHandler,
 		container.AuthHandler,
+		container.TenantHandler,
 	)
 }

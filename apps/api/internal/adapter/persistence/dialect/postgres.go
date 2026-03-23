@@ -63,3 +63,47 @@ func (d *PostgresDialect) SelectPlayerByEmail() string {
 func (d *PostgresDialect) UpdatePlayer() string {
 	return `UPDATE players SET username=$3, avatar_url=$4, updated_at=$5 WHERE tenant_id=$1 AND id=$2`
 }
+
+func (d *PostgresDialect) UpdatePlayerRoles() string {
+	return `UPDATE players SET roles=$1, updated_at=$2 WHERE tenant_id=$3 AND id=$4`
+}
+
+func (d *PostgresDialect) SelectPlayersByTenant() string {
+	return `SELECT * FROM players WHERE tenant_id=$1 ORDER BY created_at DESC LIMIT $2 OFFSET $3`
+}
+
+func (d *PostgresDialect) InsertTenant() string {
+	return `INSERT INTO tenants (id, name, slug, domain, plan_tier, branding, settings, is_active, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`
+}
+
+func (d *PostgresDialect) SelectTenantByID() string {
+	return `SELECT id, name, slug, domain, plan_tier, branding, settings, is_active, created_at, updated_at FROM tenants WHERE id=$1`
+}
+
+func (d *PostgresDialect) SelectTenantBySlug() string {
+	return `SELECT id, name, slug, domain, plan_tier, branding, settings, is_active, created_at, updated_at FROM tenants WHERE slug=$1`
+}
+
+func (d *PostgresDialect) UpdateTenant() string {
+	return `UPDATE tenants SET name=$2, slug=$3, domain=$4, updated_at=$5 WHERE id=$1`
+}
+
+func (d *PostgresDialect) SelectTenantBranding() string {
+	return `SELECT branding FROM tenants WHERE id=$1`
+}
+
+func (d *PostgresDialect) UpdateTenantBranding() string {
+	return `UPDATE tenants SET branding=$2, updated_at=$3 WHERE id=$1`
+}
+
+func (d *PostgresDialect) InsertTenantAPIKey() string {
+	return `INSERT INTO tenant_api_keys (id, tenant_id, name, key_prefix, key_hash, created_at) VALUES ($1,$2,$3,$4,$5,$6)`
+}
+
+func (d *PostgresDialect) SelectTenantAPIKeys() string {
+	return `SELECT id, tenant_id, name, key_prefix, key_hash, created_at, revoked_at FROM tenant_api_keys WHERE tenant_id=$1 AND revoked_at IS NULL ORDER BY created_at DESC`
+}
+
+func (d *PostgresDialect) RevokeTenantAPIKey() string {
+	return `UPDATE tenant_api_keys SET revoked_at=$1 WHERE id=$2 AND tenant_id=$3`
+}

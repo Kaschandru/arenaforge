@@ -78,6 +78,16 @@ func (s *OIDCAuthService) GenerateToken(_ context.Context, _ portservice.Claims)
 	return "", fmt.Errorf("token generation is not supported for OIDC provider — use the IdP login flow")
 }
 
+// GenerateRefreshToken is not supported for OIDC — refresh is handled by the IdP.
+func (s *OIDCAuthService) GenerateRefreshToken(_ context.Context, _ portservice.Claims) (string, error) {
+	return "", fmt.Errorf("refresh token generation is not supported for OIDC provider")
+}
+
+// ValidateRefreshToken is not supported for OIDC — refresh is handled by the IdP.
+func (s *OIDCAuthService) ValidateRefreshToken(_ context.Context, _ string) (*portservice.Claims, error) {
+	return nil, fmt.Errorf("refresh token validation is not supported for OIDC provider")
+}
+
 func (s *OIDCAuthService) ValidateToken(ctx context.Context, tokenStr string) (*portservice.Claims, error) {
 	// Parse without verifying first to get the key ID (kid)
 	unverified, _, err := jwt.NewParser().ParseUnverified(tokenStr, jwt.MapClaims{})
