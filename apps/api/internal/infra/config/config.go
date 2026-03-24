@@ -46,6 +46,8 @@ type StorageConfig struct {
 	SecretKey string `mapstructure:"secret_key"`
 	Bucket    string `mapstructure:"bucket"`
 	UseSSL    bool   `mapstructure:"use_ssl"`
+	LocalPath string `mapstructure:"local_path"` // only used when Provider == "local"
+	BaseURL   string `mapstructure:"base_url"`   // public URL prefix for serving stored files
 }
 
 type AuthConfig struct {
@@ -112,6 +114,13 @@ func Load() (*Config, error) {
 	_ = viper.BindEnv("storage.access_key", "AF_STORAGE_ACCESS_KEY")
 	_ = viper.BindEnv("storage.secret_key", "AF_STORAGE_SECRET_KEY")
 	_ = viper.BindEnv("storage.use_ssl", "AF_STORAGE_USE_SSL")
+	_ = viper.BindEnv("storage.local_path", "AF_STORAGE_LOCAL_PATH")
+	_ = viper.BindEnv("storage.base_url", "AF_STORAGE_BASE_URL")
+
+	viper.SetDefault("storage.provider", "local")
+	viper.SetDefault("storage.local_path", "./uploads")
+	viper.SetDefault("storage.base_url", "http://localhost:8080/uploads")
+	viper.SetDefault("storage.bucket", "arenaforge")
 
 	_ = viper.ReadInConfig()
 

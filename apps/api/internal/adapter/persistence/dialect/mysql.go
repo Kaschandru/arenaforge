@@ -35,13 +35,57 @@ func (d *MySQLDialect) DeleteTournament() string {
 
 func (d *MySQLDialect) InsertGame() string {
 	return `INSERT INTO games
-		(id, tenant_id, name, description, genre, platform_tags, build_url,
-		 thumbnail_url, created_at, updated_at)
-		VALUES (?,?,?,?,?,?,?,?,?,?)`
+		(id, tenant_id, title, slug, description, genre, platform_tags, status,
+		 thumbnail_url, screenshots, settings, created_by, created_at, updated_at)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
 }
 
 func (d *MySQLDialect) SelectGameByID() string {
 	return `SELECT * FROM games WHERE tenant_id = ? AND id = ?`
+}
+
+func (d *MySQLDialect) SelectGameBySlug() string {
+	return `SELECT * FROM games WHERE tenant_id = ? AND slug = ?`
+}
+
+func (d *MySQLDialect) SelectGamesByTenant() string {
+	return `SELECT * FROM games WHERE tenant_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?`
+}
+
+func (d *MySQLDialect) SelectGamesCountByTenant() string {
+	return `SELECT COUNT(*) FROM games WHERE tenant_id = ?`
+}
+
+func (d *MySQLDialect) UpdateGame() string {
+	return `UPDATE games SET title=?, slug=?, description=?, genre=?, platform_tags=?,
+		status=?, thumbnail_url=?, screenshots=?, settings=?, updated_at=?
+		WHERE tenant_id=? AND id=?`
+}
+
+func (d *MySQLDialect) DeleteGame() string {
+	return `DELETE FROM games WHERE tenant_id = ? AND id = ?`
+}
+
+func (d *MySQLDialect) SetGameActiveBuild() string {
+	return `UPDATE games SET active_build_id=?, updated_at=? WHERE tenant_id=? AND id=?`
+}
+
+func (d *MySQLDialect) InsertGameBuild() string {
+	return `INSERT INTO game_builds
+		(id, game_id, version, build_url, size_bytes, checksum, entry_point, status, uploaded_at)
+		VALUES (?,?,?,?,?,?,?,?,?)`
+}
+
+func (d *MySQLDialect) SelectGameBuildByID() string {
+	return `SELECT * FROM game_builds WHERE game_id = ? AND id = ?`
+}
+
+func (d *MySQLDialect) SelectGameBuildsByGame() string {
+	return `SELECT * FROM game_builds WHERE game_id = ? ORDER BY uploaded_at DESC`
+}
+
+func (d *MySQLDialect) UpdateGameBuildStatus() string {
+	return `UPDATE game_builds SET status = ? WHERE id = ?`
 }
 
 func (d *MySQLDialect) InsertPlayer() string {

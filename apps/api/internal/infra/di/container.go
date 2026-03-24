@@ -17,10 +17,12 @@ import (
 	"github.com/arenaforge/arenaforge/apps/api/internal/adapter/persistence/dialect"
 	"github.com/arenaforge/arenaforge/apps/api/internal/adapter/persistence/migration"
 	persistrepo "github.com/arenaforge/arenaforge/apps/api/internal/adapter/persistence/repository"
+	adapterstorage "github.com/arenaforge/arenaforge/apps/api/internal/adapter/storage"
 	"github.com/arenaforge/arenaforge/apps/api/internal/infra/config"
 	"github.com/arenaforge/arenaforge/apps/api/internal/infra/database"
 	portservice "github.com/arenaforge/arenaforge/apps/api/internal/port/service"
 	ucauth "github.com/arenaforge/arenaforge/apps/api/internal/usecase/auth"
+	ucgame "github.com/arenaforge/arenaforge/apps/api/internal/usecase/game"
 	uctenant "github.com/arenaforge/arenaforge/apps/api/internal/usecase/tenant"
 	ucTournament "github.com/arenaforge/arenaforge/apps/api/internal/usecase/tournament"
 	"github.com/arenaforge/arenaforge/apps/api/pkg/worker"
@@ -47,6 +49,7 @@ type Container struct {
 	HealthHandler     *httphandler.HealthHandler
 	AuthHandler       *httphandler.AuthHandler
 	TenantHandler     *httphandler.TenantHandler
+	GameHandler       *httphandler.GameHandler
 
 	// Migrator — dialect-aware, SQL files embedded at compile time
 	Migrator *migration.Migrator
@@ -127,12 +130,56 @@ func NewContainer(cfg *config.Config) (*Container, error) {
 		updateBrandingUC, createAPIKeyUC, revokeAPIKeyUC,
 	)
 
+	// FR-03: Storage
+	storageSvc, err := buildStorageService(cfg.Storage)
+	if err != nil {
+		return nil, fmt.Errorf("storage service: %w", err)
+	}
+
+	// FR-03: Game use cases
+	createGameUC       := ucgame.NewCreateUseCase(gameRepo)
+	listGamesUC        := ucgame.NewListUseCase(gameRepo)
+	getGameUC          := ucgame.NewGetUseCase(gameRepo)
+	updateGameUC       := ucgame.NewUpdateUseCase(gameRepo)
+	deleteGameUC       := ucgame.NewDeleteUseCase(gameRepo)
+	uploadBuildUC      := ucgame.NewUploadBuildUseCase(gameRepo, storageSvc, cfg.Storage.Bucket)
+	listBuildsUC       := ucgame.NewListBuildsUseCase(gameRepo)
+	activateBuildUC    := ucgame.NewActivateBuildUseCase(gameRepo)
+	getBuildURLUC      := ucgame.NewGetBuildURLUseCase(gameRepo, storageSvc, cfg.Storage.Bucket)
+
+	c.GameHandler = httphandler.NewGameHandler(
+		createGameUC, listGamesUC, getGameUC, updateGameUC, deleteGameUC,
+		uploadBuildUC, listBuildsUC, activateBuildUC, getBuildURLUC,
+	)
+
 	c.TenantMiddleware = middleware.NewTenantMiddleware(
 		tenantRepo, cfg.Tenant.Header, cfg.Tenant.DefaultID,
 	)
 	c.AuthMiddleware = middleware.NewAuthMiddleware(authService)
 
 	return c, nil
+}
+
+func buildStorageService(cfg config.StorageConfig) (portservice.StorageService, error) {
+	switch cfg.Provider {
+	case "local", "":
+		localPath := cfg.LocalPath
+		if localPath == "" {
+			localPath = "./uploads"
+		}
+		baseURL := cfg.BaseURL
+		if baseURL == "" {
+			baseURL = "http://localhost:8080/uploads"
+		}
+		return adapterstorage.NewLocalStorage(localPath, baseURL)
+	default:
+		// MinIO / S3 — not yet implemented; fall back to local
+		localPath := cfg.LocalPath
+		if localPath == "" {
+			localPath = "./uploads"
+		}
+		return adapterstorage.NewLocalStorage(localPath, cfg.BaseURL)
+	}
 }
 
 // buildAuthService selects the correct AuthService based on config.

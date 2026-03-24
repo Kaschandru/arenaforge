@@ -37,13 +37,57 @@ func (d *PostgresDialect) DeleteTournament() string {
 
 func (d *PostgresDialect) InsertGame() string {
 	return `INSERT INTO games
-		(id, tenant_id, name, description, genre, platform_tags, build_url,
-		 thumbnail_url, created_at, updated_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`
+		(id, tenant_id, title, slug, description, genre, platform_tags, status,
+		 thumbnail_url, screenshots, settings, created_by, created_at, updated_at)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`
 }
 
 func (d *PostgresDialect) SelectGameByID() string {
 	return `SELECT * FROM games WHERE tenant_id = $1 AND id = $2`
+}
+
+func (d *PostgresDialect) SelectGameBySlug() string {
+	return `SELECT * FROM games WHERE tenant_id = $1 AND slug = $2`
+}
+
+func (d *PostgresDialect) SelectGamesByTenant() string {
+	return `SELECT * FROM games WHERE tenant_id = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3`
+}
+
+func (d *PostgresDialect) SelectGamesCountByTenant() string {
+	return `SELECT COUNT(*) FROM games WHERE tenant_id = $1`
+}
+
+func (d *PostgresDialect) UpdateGame() string {
+	return `UPDATE games SET title=$3, slug=$4, description=$5, genre=$6, platform_tags=$7,
+		status=$8, thumbnail_url=$9, screenshots=$10, settings=$11, updated_at=$12
+		WHERE tenant_id=$1 AND id=$2`
+}
+
+func (d *PostgresDialect) DeleteGame() string {
+	return `DELETE FROM games WHERE tenant_id = $1 AND id = $2`
+}
+
+func (d *PostgresDialect) SetGameActiveBuild() string {
+	return `UPDATE games SET active_build_id=$1, updated_at=$2 WHERE tenant_id=$3 AND id=$4`
+}
+
+func (d *PostgresDialect) InsertGameBuild() string {
+	return `INSERT INTO game_builds
+		(id, game_id, version, build_url, size_bytes, checksum, entry_point, status, uploaded_at)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`
+}
+
+func (d *PostgresDialect) SelectGameBuildByID() string {
+	return `SELECT * FROM game_builds WHERE game_id = $1 AND id = $2`
+}
+
+func (d *PostgresDialect) SelectGameBuildsByGame() string {
+	return `SELECT * FROM game_builds WHERE game_id = $1 ORDER BY uploaded_at DESC`
+}
+
+func (d *PostgresDialect) UpdateGameBuildStatus() string {
+	return `UPDATE game_builds SET status = $1 WHERE id = $2`
 }
 
 func (d *PostgresDialect) InsertPlayer() string {

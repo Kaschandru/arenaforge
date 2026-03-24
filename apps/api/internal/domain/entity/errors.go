@@ -12,6 +12,8 @@ var (
 	ErrTenantSlugTaken         = errors.New("tenant slug already in use")
 	ErrAPIKeyNotFound          = errors.New("api key not found")
 	ErrGameNotFound            = errors.New("game not found")
+	ErrGameSlugTaken           = errors.New("game slug already in use")
+	ErrBuildNotFound           = errors.New("game build not found")
 	ErrUnauthorized            = errors.New("unauthorized")
 	ErrForbidden               = errors.New("forbidden")
 	ErrPlayerNotFound          = errors.New("player not found")

@@ -20,6 +20,18 @@ type Dialect interface {
 	// Game queries
 	InsertGame() string
 	SelectGameByID() string
+	SelectGameBySlug() string
+	SelectGamesByTenant() string
+	SelectGamesCountByTenant() string
+	UpdateGame() string
+	DeleteGame() string
+	SetGameActiveBuild() string
+
+	// Game build queries
+	InsertGameBuild() string
+	SelectGameBuildByID() string
+	SelectGameBuildsByGame() string
+	UpdateGameBuildStatus() string
 
 	// Player queries
 	InsertPlayer() string

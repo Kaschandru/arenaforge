@@ -30,6 +30,7 @@ func NewRouter(
 	healthH *handler.HealthHandler,
 	authH *handler.AuthHandler,
 	tenantH *handler.TenantHandler,
+	gameH *handler.GameHandler,
 ) *fiber.App {
 	app := fiber.New(fiber.Config{
 		AppName: "ArenaForge API",
@@ -103,9 +104,15 @@ func NewRouter(
 	tournaments.Post("/:id/join", handler.NotImplemented("POST /tournaments/:id/join"))
 
 	games := protected.Group("/games")
-	games.Get("/", handler.NotImplemented("GET /games"))
-	games.Post("/", authMW.RequireRole("admin"), handler.NotImplemented("POST /games"))
-	games.Get("/:id", handler.NotImplemented("GET /games/:id"))
+	games.Get("/", gameH.List)
+	games.Post("/", authMW.RequireRole("organizer"), gameH.Create)
+	games.Get("/:id", gameH.GetByID)
+	games.Put("/:id", authMW.RequireRole("organizer"), gameH.Update)
+	games.Delete("/:id", authMW.RequireRole("tenant_admin"), gameH.Delete)
+	games.Post("/:id/builds", authMW.RequireRole("organizer"), gameH.UploadBuild)
+	games.Get("/:id/builds", gameH.ListBuilds)
+	games.Put("/:id/builds/:buildId/activate", authMW.RequireRole("organizer"), gameH.ActivateBuild)
+	games.Get("/:id/builds/:buildId/url", gameH.GetBuildURL)
 
 	leaderboard := protected.Group("/leaderboards")
 	leaderboard.Get("/:gameId", handler.NotImplemented("GET /leaderboards/:gameId"))
