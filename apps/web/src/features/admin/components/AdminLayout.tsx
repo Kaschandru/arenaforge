@@ -12,6 +12,7 @@ import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import ExtensionIcon from '@mui/icons-material/Extension';
 import PeopleIcon from '@mui/icons-material/People';
 import SettingsIcon from '@mui/icons-material/Settings';
+import PaymentIcon from '@mui/icons-material/Payment';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 
 const DRAWER_WIDTH = 240;
@@ -23,6 +24,7 @@ const navItems = [
   { label: 'Jams', to: '/admin/jams', icon: <ExtensionIcon /> },
   { label: 'Players', to: '/admin/players', icon: <PeopleIcon /> },
   { label: 'Settings', to: '/admin/settings', icon: <SettingsIcon /> },
+  { label: 'Payments', to: '/admin/payments', icon: <PaymentIcon /> },
 ];
 
 export function AdminLayout() {

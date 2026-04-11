@@ -1,0 +1,21 @@
+{
+  "name": "@arenaforge/cli",
+  "version": "0.1.0",
+  "description": "ArenaForge CLI — manage games and tournaments from the terminal",
+  "bin": {
+    "arenaforge": "./dist/index.js"
+  },
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/index.ts"
+  },
+  "files": ["dist"],
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "@types/node": "^20.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

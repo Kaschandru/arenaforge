@@ -16,6 +16,23 @@ type Dialect interface {
 	SelectTournamentByID() string
 	UpdateTournament() string
 	DeleteTournament() string
+	SelectTournamentBySlug() string
+	SelectTournamentsByTenant() string
+	SelectTournamentsCountByTenant() string
+
+	// Tournament registration queries
+	InsertRegistration() string
+	SelectRegistrationByTournamentAndPlayer() string
+	SelectRegistrationsByTournament() string
+	DeleteRegistration() string
+	UpdateRegistrationSeed() string
+	CountRegistrations() string
+
+	// Match queries
+	InsertMatch() string
+	SelectMatchByID() string
+	SelectMatchesByTournament() string
+	UpdateMatch() string
 
 	// Game queries
 	InsertGame() string
@@ -40,6 +57,23 @@ type Dialect interface {
 	UpdatePlayer() string
 	UpdatePlayerRoles() string
 	SelectPlayersByTenant() string
+	UpdatePlayerProfile() string
+
+	// Team queries
+	InsertTeam() string
+	SelectTeamByID() string
+	SelectTeamsByTenant() string
+	UpdateTeam() string
+	InsertTeamMember() string
+	DeleteTeamMember() string
+	SelectTeamMembers() string
+
+	// Leaderboard queries
+	UpsertLeaderboard() string
+	SelectLeaderboardByGame() string
+	SelectLeaderboardPlayerRank() string
+	SelectLeaderboardByTournament() string
+	SelectLeaderboardPlayerRankByTournament() string
 
 	// Tenant queries
 	InsertTenant() string
@@ -53,4 +87,27 @@ type Dialect interface {
 	InsertTenantAPIKey() string
 	SelectTenantAPIKeys() string
 	RevokeTenantAPIKey() string
+
+	// Jam queries
+	InsertJam() string
+	SelectJamByID() string
+	SelectJamsByTenant() string
+	SelectJamsCountByTenant() string
+	UpdateJam() string
+	DeleteJam() string
+	InsertJamSubmission() string
+	SelectJamSubmission() string
+	SelectJamSubmissions() string
+	InsertJamVote() string
+	SelectJamVoteByVoterAndSubmission() string
+	SelectJamVotesBySubmission() string
+	UpsertJamResult() string
+	SelectJamResults() string
+
+	// Transaction queries
+	InsertTransaction() string
+	SelectTransactionByID() string
+	SelectTransactionByGatewayRef() string
+	SelectTransactionsByTenant() string
+	UpdateTransactionStatus() string
 }

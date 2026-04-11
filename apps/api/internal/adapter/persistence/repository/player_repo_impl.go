@@ -24,6 +24,10 @@ type playerRow struct {
 	PasswordHash string         `db:"password_hash"`
 	Roles        string         `db:"roles"` // JSON array: ["player"]
 	AvatarURL    sql.NullString `db:"avatar_url"`
+	DisplayName  sql.NullString `db:"display_name"`
+	Bio          sql.NullString `db:"bio"`
+	Stats        string         `db:"stats"`       // JSON object
+	EloRatings   string         `db:"elo_ratings"`  // JSON object
 	CreatedAt    time.Time      `db:"created_at"`
 	UpdatedAt    time.Time      `db:"updated_at"`
 }
@@ -41,6 +45,22 @@ func (r *playerRow) toEntity() (*entity.Player, error) {
 	if err := json.Unmarshal([]byte(r.Roles), &roles); err != nil {
 		roles = []string{"player"}
 	}
+	var stats map[string]any
+	if r.Stats != "" {
+		_ = json.Unmarshal([]byte(r.Stats), &stats)
+	}
+	if stats == nil {
+		stats = map[string]any{}
+	}
+
+	var eloRatings map[string]any
+	if r.EloRatings != "" {
+		_ = json.Unmarshal([]byte(r.EloRatings), &eloRatings)
+	}
+	if eloRatings == nil {
+		eloRatings = map[string]any{}
+	}
+
 	return &entity.Player{
 		ID:           id,
 		TenantID:     tenantID,
@@ -49,6 +69,10 @@ func (r *playerRow) toEntity() (*entity.Player, error) {
 		PasswordHash: r.PasswordHash,
 		Roles:        roles,
 		AvatarURL:    r.AvatarURL.String,
+		DisplayName:  r.DisplayName.String,
+		Bio:          r.Bio.String,
+		Stats:        stats,
+		EloRatings:   eloRatings,
 		CreatedAt:    r.CreatedAt,
 		UpdatedAt:    r.UpdatedAt,
 	}, nil
@@ -115,6 +139,20 @@ func (r *playerRepoImpl) UpdateRoles(ctx context.Context, tenantID, id uuid.UUID
 	}
 	_, err = r.db.ExecContext(ctx, r.dialect.UpdatePlayerRoles(),
 		string(rolesJSON), time.Now().UTC(),
+		tenantID.String(), id.String(),
+	)
+	return err
+}
+
+// playerProfileDialect defines the dialect method for profile updates.
+type playerProfileDialect interface {
+	UpdatePlayerProfile() string
+}
+
+func (r *playerRepoImpl) UpdateProfile(ctx context.Context, tenantID, id uuid.UUID, displayName, bio, avatarURL string) error {
+	pd, _ := r.dialect.(playerProfileDialect)
+	_, err := r.db.ExecContext(ctx, pd.UpdatePlayerProfile(),
+		displayName, bio, avatarURL, time.Now().UTC(),
 		tenantID.String(), id.String(),
 	)
 	return err

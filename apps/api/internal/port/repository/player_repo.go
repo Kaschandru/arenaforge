@@ -14,4 +14,5 @@ type PlayerRepository interface {
 	Update(ctx context.Context, player *entity.Player) error
 	UpdateRoles(ctx context.Context, tenantID, id uuid.UUID, roles []string) error
 	ListByTenant(ctx context.Context, tenantID uuid.UUID, limit, offset int) ([]*entity.Player, error)
+	UpdateProfile(ctx context.Context, tenantID, id uuid.UUID, displayName, bio, avatarURL string) error
 }

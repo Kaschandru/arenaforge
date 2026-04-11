@@ -15,6 +15,12 @@ export const router = createBrowserRouter([
     lazy: () => import('@/features/auth/components/RegisterPage').then(m => ({ Component: m.default })),
   },
 
+  // Game player (public, full-screen)
+  {
+    path: '/play/:gameId',
+    lazy: () => import('@/features/player/components/GamePlayerPage').then(m => ({ Component: m.default })),
+  },
+
   // Protected admin section
   {
     element: <ProtectedRoute />,
@@ -26,11 +32,27 @@ export const router = createBrowserRouter([
           { index: true, element: <AdminDashboard /> },
           {
             path: 'games',
-            lazy: () => import('@/features/games/components/GameList').then(m => ({ Component: m.GameList })),
+            lazy: () => import('@/features/admin/components/AdminGameList').then(m => ({ Component: m.AdminGameList })),
           },
           {
             path: 'tournaments',
-            lazy: () => import('@/features/tournaments/components/TournamentList').then(m => ({ Component: m.TournamentList })),
+            lazy: () => import('@/features/admin/components/AdminTournamentList').then(m => ({ Component: m.AdminTournamentList })),
+          },
+          {
+            path: 'jams',
+            lazy: () => import('@/features/admin/components/AdminJamList').then(m => ({ Component: m.AdminJamList })),
+          },
+          {
+            path: 'players',
+            lazy: () => import('@/features/admin/components/AdminPlayerList').then(m => ({ Component: m.AdminPlayerList })),
+          },
+          {
+            path: 'settings',
+            lazy: () => import('@/features/admin/components/AdminSettings').then(m => ({ Component: m.AdminSettings })),
+          },
+          {
+            path: 'payments',
+            lazy: () => import('@/features/admin/components/AdminPayments').then(m => ({ Component: m.AdminPayments })),
           },
         ],
       },

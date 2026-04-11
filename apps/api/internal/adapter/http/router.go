@@ -13,16 +13,6 @@ import (
 	"github.com/arenaforge/arenaforge/apps/api/pkg/apierror"
 )
 
-// NewRouter builds the Fiber application with the full middleware stack and all routes.
-//
-// Middleware order (outermost → innermost):
-//  1. Recover — catches panics, logs them, returns 500 via GlobalErrorHandler
-//  2. RequestLogger — assigns X-Request-ID, emits structured zerolog entry on completion
-//  3. CORS — sets Access-Control headers
-//  4. Compress — gzip response bodies
-//  5. RateLimiter (auth routes) — 10 req/min per IP to slow brute-force
-//  6. TenantMiddleware — resolves tenant from header / subdomain
-//  7. AuthMiddleware — validates Bearer token (JWT or OIDC)
 func NewRouter(
 	tenantMW *middleware.TenantMiddleware,
 	authMW *middleware.AuthMiddleware,
@@ -31,35 +21,27 @@ func NewRouter(
 	authH *handler.AuthHandler,
 	tenantH *handler.TenantHandler,
 	gameH *handler.GameHandler,
+	playerH *handler.PlayerHandler,
+	teamH *handler.TeamHandler,
+	leaderboardH *handler.LeaderboardHandler,
+	jamH *handler.JamHandler,
+	paymentH *handler.PaymentHandler,
 ) *fiber.App {
 	app := fiber.New(fiber.Config{
-		AppName: "ArenaForge API",
-		// All error responses flow through GlobalErrorHandler — never write error
-		// JSON directly in handlers; just return an *apierror.APIError.
+		AppName:      "ArenaForge API",
 		ErrorHandler: apierror.GlobalErrorHandler,
-		// Hide Go version from Server header
 		ServerHeader: "ArenaForge",
 	})
 
 	// ── Global middleware ────────────────────────────────────────────────────
-
-	// 1. Recover — must be first so panics in other middleware are caught
-	app.Use(recover.New(recover.Config{
-		EnableStackTrace: true,
-	}))
-
-	// 2. Structured request logger (assigns X-Request-ID)
+	app.Use(recover.New(recover.Config{EnableStackTrace: true}))
 	app.Use(middleware.RequestLogger())
-
-	// 3. CORS
 	app.Use(cors.New(cors.Config{
 		AllowOrigins: "*",
 		AllowHeaders: "Origin, Content-Type, Accept, Authorization, X-Tenant-ID, X-Request-ID",
 		AllowMethods: "GET, POST, PUT, PATCH, DELETE, OPTIONS",
 		MaxAge:       300,
 	}))
-
-	// 4. Response compression
 	app.Use(compress.New())
 
 	// ── Health probes (no auth, no tenant) ────────────────────────────────────
@@ -75,7 +57,6 @@ func NewRouter(
 	auth.Post("/login", authH.Login)
 	auth.Post("/logout", authH.Logout)
 	auth.Post("/refresh", authH.Refresh)
-	// SSO flow — redirect to IdP, handle callback
 	auth.Get("/sso/redirect", handler.NotImplemented("GET /auth/sso/redirect"))
 	auth.Get("/sso/callback", handler.NotImplemented("GET /auth/sso/callback"))
 
@@ -95,14 +76,26 @@ func NewRouter(
 	tenants.Post("/me/api-keys", authMW.RequireRole("tenant_admin"), tenantH.CreateAPIKey)
 	tenants.Delete("/me/api-keys/:keyId", authMW.RequireRole("tenant_admin"), tenantH.RevokeAPIKey)
 
+	// FR-06: Tournaments
 	tournaments := protected.Group("/tournaments")
 	tournaments.Get("/", tournamentH.List)
 	tournaments.Post("/", tournamentH.Create)
 	tournaments.Get("/:id", tournamentH.GetByID)
-	tournaments.Put("/:id", handler.NotImplemented("PUT /tournaments/:id"))
-	tournaments.Delete("/:id", authMW.RequireRole("admin"), handler.NotImplemented("DELETE /tournaments/:id"))
-	tournaments.Post("/:id/join", handler.NotImplemented("POST /tournaments/:id/join"))
+	tournaments.Put("/:id", tournamentH.Update)
+	tournaments.Delete("/:id", authMW.RequireRole("tenant_admin"), tournamentH.Delete)
+	tournaments.Post("/:id/publish", authMW.RequireRole("organizer"), tournamentH.Publish)
+	tournaments.Post("/:id/start", authMW.RequireRole("organizer"), tournamentH.Start)
+	tournaments.Post("/:id/cancel", authMW.RequireRole("organizer"), tournamentH.Cancel)
+	tournaments.Post("/:id/register", tournamentH.Register)
+	tournaments.Delete("/:id/register", tournamentH.Withdraw)
+	tournaments.Get("/:id/bracket", tournamentH.GetBracket)
+	tournaments.Get("/:id/matches", tournamentH.GetMatches)
+	tournaments.Get("/:id/matches/:matchId", tournamentH.GetMatch)
+	tournaments.Post("/:id/matches/:matchId/score", tournamentH.SubmitScore)
+	tournaments.Put("/:id/matches/:matchId/override", authMW.RequireRole("organizer"), tournamentH.OverrideMatch)
+	tournaments.Get("/:id/standings", tournamentH.GetStandings)
 
+	// FR-03: Games
 	games := protected.Group("/games")
 	games.Get("/", gameH.List)
 	games.Post("/", authMW.RequireRole("organizer"), gameH.Create)
@@ -114,13 +107,56 @@ func NewRouter(
 	games.Put("/:id/builds/:buildId/activate", authMW.RequireRole("organizer"), gameH.ActivateBuild)
 	games.Get("/:id/builds/:buildId/url", gameH.GetBuildURL)
 
-	leaderboard := protected.Group("/leaderboards")
-	leaderboard.Get("/:gameId", handler.NotImplemented("GET /leaderboards/:gameId"))
+	// FR-07: Players
+	players := protected.Group("/players")
+	players.Get("/me", playerH.GetMe)
+	players.Put("/me", playerH.UpdateProfile)
+	players.Get("/:id", playerH.GetProfile)
+	players.Get("/me/tournaments", playerH.GetMyTournaments)
 
+	// FR-07: Teams
+	teams := protected.Group("/teams")
+	teams.Post("/", teamH.Create)
+	teams.Get("/", teamH.List)
+	teams.Get("/:id", teamH.GetByID)
+	teams.Put("/:id", teamH.Update)
+	teams.Post("/:id/members", teamH.AddMember)
+	teams.Delete("/:id/members/:playerId", teamH.RemoveMember)
+
+	// FR-08: Leaderboards
+	leaderboards := protected.Group("/leaderboards")
+	leaderboards.Get("/game/:gameId", leaderboardH.GameLeaderboard)
+	leaderboards.Get("/tournament/:tournamentId", leaderboardH.TournamentLeaderboard)
+	leaderboards.Get("/game/:gameId/me", leaderboardH.MyGameRank)
+	leaderboards.Get("/tournament/:tournamentId/me", leaderboardH.MyTournamentRank)
+
+	// FR-09/10: Jams
 	jams := protected.Group("/jams")
-	jams.Get("/", handler.NotImplemented("GET /jams"))
-	jams.Post("/", authMW.RequireRole("admin"), handler.NotImplemented("POST /jams"))
-	jams.Post("/:id/submit", handler.NotImplemented("POST /jams/:id/submit"))
+	jams.Post("/", authMW.RequireRole("organizer"), jamH.Create)
+	jams.Get("/", jamH.List)
+	jams.Get("/:id", jamH.GetByID)
+	jams.Put("/:id", authMW.RequireRole("organizer"), jamH.Update)
+	jams.Post("/:id/open-submissions", authMW.RequireRole("organizer"), jamH.OpenSubmissions)
+	jams.Post("/:id/open-voting", authMW.RequireRole("organizer"), jamH.OpenVoting)
+	jams.Post("/:id/close", authMW.RequireRole("organizer"), jamH.Close)
+	jams.Post("/:id/cancel", authMW.RequireRole("organizer"), jamH.Cancel)
+	jams.Post("/:id/submissions", jamH.Submit)
+	jams.Get("/:id/submissions", jamH.ListSubmissions)
+	jams.Get("/:id/submissions/:subId", jamH.GetSubmission)
+	jams.Post("/:id/submissions/:subId/vote", jamH.Vote)
+	jams.Get("/:id/results", jamH.GetResults)
+	jams.Post("/:id/submissions/:subId/convert", authMW.RequireRole("organizer"), jamH.ConvertToTournament)
+
+	// FR-11: Payments
+	payments := protected.Group("/payments")
+	payments.Post("/tournament-entry", paymentH.CreateEntryFee)
+	payments.Get("/transactions", authMW.RequireRole("tenant_admin"), paymentH.ListTransactions)
+	payments.Get("/transactions/:id", authMW.RequireRole("tenant_admin"), paymentH.GetTransaction)
+
+	// Webhooks (no auth — signature-verified internally)
+	webhooks := v1.Group("/webhooks")
+	webhooks.Post("/razorpay", paymentH.RazorpayWebhook)
+	webhooks.Post("/stripe", paymentH.StripeWebhook)
 
 	return app
 }

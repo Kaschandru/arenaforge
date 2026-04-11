@@ -1,17 +1,20 @@
-import { Box, Card, CardContent, Grid, Typography, Chip, Stack } from '@mui/material';
+import { Box, Card, CardContent, Grid, Typography, Chip, Stack, Skeleton } from '@mui/material';
 import SportsEsportsIcon from '@mui/icons-material/SportsEsports';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import PeopleIcon from '@mui/icons-material/People';
 import ExtensionIcon from '@mui/icons-material/Extension';
+import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
+import { useAdminDashboard } from '../hooks/useAdminDashboard';
 
 interface MetricCardProps {
   label: string;
   value: string | number;
   icon: React.ReactNode;
   color?: string;
+  loading?: boolean;
 }
 
-function MetricCard({ label, value, icon, color = 'primary.main' }: MetricCardProps) {
+function MetricCard({ label, value, icon, color = 'primary.main', loading }: MetricCardProps) {
   return (
     <Card variant="outlined" sx={{ height: '100%' }}>
       <CardContent>
@@ -25,7 +28,11 @@ function MetricCard({ label, value, icon, color = 'primary.main' }: MetricCardPr
             {icon}
           </Box>
           <Box>
-            <Typography variant="h4" fontWeight={700}>{value}</Typography>
+            {loading ? (
+              <Skeleton width={60} height={40} />
+            ) : (
+              <Typography variant="h4" fontWeight={700}>{value}</Typography>
+            )}
             <Typography variant="body2" color="text.secondary">{label}</Typography>
           </Box>
         </Stack>
@@ -35,6 +42,8 @@ function MetricCard({ label, value, icon, color = 'primary.main' }: MetricCardPr
 }
 
 export function AdminDashboard() {
+  const { data: metrics, isLoading } = useAdminDashboard();
+
   return (
     <Box>
       <Stack direction="row" alignItems="center" justifyContent="space-between" mb={3}>
@@ -46,33 +55,46 @@ export function AdminDashboard() {
         <Grid item xs={12} sm={6} md={3}>
           <MetricCard
             label="Active Games"
-            value="—"
+            value={metrics?.activeGames ?? 0}
             icon={<SportsEsportsIcon />}
             color="#6366f1"
+            loading={isLoading}
           />
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <MetricCard
             label="Active Tournaments"
-            value="—"
+            value={metrics?.activeTournaments ?? 0}
             icon={<EmojiEventsIcon />}
             color="#f59e0b"
+            loading={isLoading}
           />
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <MetricCard
-            label="Registered Players"
-            value="—"
+            label="Total Players"
+            value={metrics?.totalPlayers ?? 0}
             icon={<PeopleIcon />}
             color="#10b981"
+            loading={isLoading}
+          />
+        </Grid>
+        <Grid item xs={12} sm={6} md={3}>
+          <MetricCard
+            label="Revenue This Month"
+            value={metrics?.revenueThisMonth ? `$${metrics.revenueThisMonth}` : '$0'}
+            icon={<AttachMoneyIcon />}
+            color="#3b82f6"
+            loading={isLoading}
           />
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <MetricCard
             label="Active Jams"
-            value="—"
+            value={metrics?.activeJams ?? 0}
             icon={<ExtensionIcon />}
             color="#ec4899"
+            loading={isLoading}
           />
         </Grid>
       </Grid>

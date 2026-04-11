@@ -1,3 +1,11 @@
-export { ArenaForgeReporter } from './reporter';
-export { ArenaForgeSession } from './session';
-export type { ReporterConfig, ScorePayload } from './types';
+export { ArenaForge } from './arenaforge';
+export type {
+  ArenaForgeEvent,
+  ArenaForgeOptions,
+  GameMessage,
+  GameMessageType,
+  PlatformMessage,
+  PlatformMessageType,
+  ScorePayload,
+  SessionConfig,
+} from './types';

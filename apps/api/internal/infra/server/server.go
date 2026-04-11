@@ -17,5 +17,10 @@ func New(cfg *config.Config, container *di.Container) *fiber.App {
 		container.AuthHandler,
 		container.TenantHandler,
 		container.GameHandler,
+		container.PlayerHandler,
+		container.TeamHandler,
+		container.LeaderboardHandler,
+		container.JamHandler,
+		container.PaymentHandler,
 	)
 }

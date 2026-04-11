@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -33,11 +34,26 @@ func (r *tournamentRepoImpl) Create(ctx context.Context, t *entity.Tournament) e
 }
 
 func (r *tournamentRepoImpl) GetByID(ctx context.Context, tenantID, id uuid.UUID) (*entity.Tournament, error) {
-	// ALWAYS filter by tenant_id — this is the shared-mode isolation guarantee
 	query := r.dialect.SelectTournamentByID()
 	var t entity.Tournament
 	err := r.db.GetContext(ctx, &t, query, tenantID, id)
 	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &t, nil
+}
+
+func (r *tournamentRepoImpl) GetBySlug(ctx context.Context, tenantID uuid.UUID, slug string) (*entity.Tournament, error) {
+	query := r.dialect.SelectTournamentBySlug()
+	var t entity.Tournament
+	err := r.db.GetContext(ctx, &t, query, tenantID, slug)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil
+		}
 		return nil, err
 	}
 	return &t, nil
@@ -49,24 +65,40 @@ func (r *tournamentRepoImpl) List(
 	_ portrepo.TournamentFilter,
 	page pagination.Params,
 ) (*pagination.Result[entity.Tournament], error) {
-	query := fmt.Sprintf(
-		"SELECT * FROM tournaments WHERE tenant_id = %s ORDER BY created_at DESC LIMIT %s OFFSET %s",
-		r.dialect.Placeholder(1), r.dialect.Placeholder(2), r.dialect.Placeholder(3),
-	)
+	countQuery := r.dialect.SelectTournamentsCountByTenant()
+	var total int
+	if err := r.db.GetContext(ctx, &total, countQuery, tenantID); err != nil {
+		return nil, fmt.Errorf("count tournaments: %w", err)
+	}
+
+	query := r.dialect.SelectTournamentsByTenant()
 	var tournaments []entity.Tournament
 	err := r.db.SelectContext(ctx, &tournaments, query, tenantID, page.Limit, page.Offset)
 	if err != nil {
 		return nil, err
 	}
-	return &pagination.Result[entity.Tournament]{Items: tournaments}, nil
+
+	totalPages := total / page.Limit
+	if total%page.Limit > 0 {
+		totalPages++
+	}
+
+	return &pagination.Result[entity.Tournament]{
+		Items:      tournaments,
+		Total:      total,
+		Page:       page.Page,
+		Limit:      page.Limit,
+		TotalPages: totalPages,
+	}, nil
 }
 
 func (r *tournamentRepoImpl) Update(ctx context.Context, t *entity.Tournament) error {
 	query := r.dialect.UpdateTournament()
 	_, err := r.db.ExecContext(ctx, query,
-		t.TenantID, t.ID, t.Name, t.Description, t.Status,
+		t.Name, t.Description, t.Status,
 		t.BracketType, t.MaxPlayers, t.EntryFee, t.PrizePool,
 		t.StartAt, t.UpdatedAt,
+		t.TenantID, t.ID,
 	)
 	return err
 }
@@ -75,4 +107,11 @@ func (r *tournamentRepoImpl) Delete(ctx context.Context, tenantID, id uuid.UUID)
 	query := r.dialect.DeleteTournament()
 	_, err := r.db.ExecContext(ctx, query, tenantID, id)
 	return err
+}
+
+func (r *tournamentRepoImpl) CountRegistrations(ctx context.Context, tournamentID uuid.UUID) (int, error) {
+	query := r.dialect.CountRegistrations()
+	var count int
+	err := r.db.GetContext(ctx, &count, query, tournamentID)
+	return count, err
 }
